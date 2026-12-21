@@ -333,7 +333,7 @@ export class TreeIndex {
           if (links.some((l) => l.personId === ref.personId)) continue;
           const s = this.summary(ref.personId);
           if (!s) continue;
-          const link: FileLink = { treeId, treeName, personId: ref.personId, personName: s.name, lifespan: lifespan(s) };
+          const link: FileLink = { treeId, treeName, mediaId: mid, personId: ref.personId, personName: s.name, lifespan: lifespan(s) };
           if (ref.crop) link.crop = ref.crop;
           links.push(link);
         }

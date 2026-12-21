@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 /** All settings come from environment variables (see docs/CONFIGURATION in README). */
 export interface Config {
@@ -43,6 +44,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         : undefined,
     rescanMinutes: Number(env.RESCAN_MINUTES ?? 15),
     logLevel: env.LOG_LEVEL ?? 'info',
-    appVersion: env.APP_VERSION ?? '1.0.0',
+    appVersion: env.APP_VERSION ?? packageVersion(),
   };
+}
+
+/** The version in package.json (two folders up from both src/ and dist/server/). */
+function packageVersion(): string {
+  try {
+    const pkg = JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { version?: string };
+    return pkg.version ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
 }

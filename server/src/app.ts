@@ -154,7 +154,13 @@ export async function buildApp(config: Config): Promise<{ app: FastifyInstance; 
     });
     // Every file of the built web app has its own route (wildcard: false); any other path is a
     // page of the single-page app, so it gets index.html.
-    app.get('/*', async (_req, reply) => reply.header('Cache-Control', 'no-cache').sendFile('index.html'));
+    // A path that looks like a file (has an extension) and was not found is a real 404, so a
+    // stale or missing script never gets HTML back.
+    app.get('/*', async (req, reply) => {
+      const path = req.url.split('?')[0];
+      if (/\.[a-z0-9]{1,8}$/i.test(path)) return reply.code(404).type('text/plain').send('Not found');
+      return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+    });
   } else {
     app.get('/', async () => ({ message: 'API is running. The web app is not built (run npm run build) or is served by Vite in development.' }));
   }

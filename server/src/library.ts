@@ -204,10 +204,18 @@ export class Library {
   neighbours(path: string, opts: ListOptions) {
     const { matched } = this.matchFiles(opts);
     const i = matched.findIndex((f) => f.path === path);
+    if (i < 0) {
+      // The file is no longer in the list (e.g. it was just linked while browsing unlinked files):
+      // continue from where it would have been.
+      const after = matched.findIndex((f) => collator.compare(f.path, path) > 0);
+      const nextIdx = after < 0 ? -1 : after;
+      const prevIdx = after < 0 ? matched.length - 1 : after - 1;
+      return { prev: prevIdx >= 0 ? matched[prevIdx].path : null, next: nextIdx >= 0 ? matched[nextIdx].path : null, position: null, total: matched.length };
+    }
     return {
       prev: i > 0 ? matched[i - 1].path : null,
-      next: i >= 0 && i < matched.length - 1 ? matched[i + 1].path : null,
-      position: i >= 0 ? i + 1 : null,
+      next: i < matched.length - 1 ? matched[i + 1].path : null,
+      position: i + 1,
       total: matched.length,
     };
   }

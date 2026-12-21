@@ -167,6 +167,8 @@ export interface PersonDetail {
 export interface FileLink {
   treeId: string;
   treeName: string;
+  /** The media record (OBJE) the person is linked through. */
+  mediaId: string;
   personId: string;
   personName: string;
   lifespan: string;

@@ -156,6 +156,21 @@ describe('trees', () => {
     expect(ged).toContain('1 FILE Dad%27s%20Side/Hartley/Portraits/hartley-family-1962.jpg');
   });
 
+  it('gives each link the media id needed to retag or unlink it from the file viewer', async () => {
+    const path = "Mom's Side/Brennan/brennan-sisters-1930.jpg";
+    await req('POST', `/api/trees/${treeId}/people/I3/media`, { cookie: adminCookie, body: { paths: [path] } });
+    const before = (await req('GET', `/api/library/file?path=${encodeURIComponent(path)}`, { cookie: adminCookie })).json();
+    const link = before.file.links.find((l: { personId: string }) => l.personId === 'I3');
+    expect(link.mediaId).toMatch(/^[A-Za-z0-9_]+$/);
+    const crop = { left: 10, top: 20, width: 100, height: 120 };
+    expect((await req('PATCH', `/api/trees/${treeId}/people/I3/media/${link.mediaId}`, { cookie: adminCookie, body: { crop } })).statusCode).toBe(200);
+    const tagged = (await req('GET', `/api/library/file?path=${encodeURIComponent(path)}`, { cookie: adminCookie })).json();
+    expect(tagged.file.links[0].crop).toEqual(crop);
+    expect((await req('DELETE', `/api/trees/${treeId}/people/I3/media/${link.mediaId}`, { cookie: adminCookie })).statusCode).toBe(200);
+    const after = (await req('GET', `/api/library/file?path=${encodeURIComponent(path)}`, { cookie: adminCookie })).json();
+    expect(after.file.links).toEqual([]);
+  });
+
   it('refuses links to files that are not on the share', async () => {
     const r = await req('POST', `/api/trees/${treeId}/people/I2/media`, { cookie: adminCookie, body: { paths: ['nope.jpg'] } });
     expect(r.statusCode).toBe(404);

@@ -5,3 +5,4 @@ web/public/models/
 *.log
 .DS_Store
 coverage/
+web/public/pdfjs
