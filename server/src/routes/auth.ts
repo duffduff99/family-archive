@@ -46,7 +46,7 @@ export async function registerAuthRoutes(app: FastifyInstance, ctx: AppContext):
 
   app.post('/api/auth/password', { preHandler: requireRole('viewer') }, async (req) => {
     const body = z.object({ current: z.string(), next: z.string() }).parse(req.body);
-    await ctx.users.changeOwnPassword(req.user!.id, body.current, body.next);
+    await ctx.users.changeOwnPassword(req.user!.id, body.current, body.next, req.cookies[SESSION_COOKIE]);
     return { ok: true };
   });
 

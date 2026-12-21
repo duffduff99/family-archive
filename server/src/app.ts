@@ -12,6 +12,7 @@ import type { Me, Role } from './api-types.js';
 import { AuthError, ROLE_RANK, SESSION_COOKIE, SessionService, UserService } from './auth.js';
 import type { Config } from './config.js';
 import { openDb, type DB } from './db.js';
+import { setGedcomAppVersion } from './gedcom/convert.js';
 import { EditError } from './gedcom/edit.js';
 import { Library } from './library.js';
 import { MediaService } from './media.js';
@@ -39,6 +40,7 @@ export interface AppContext {
 }
 
 export async function buildApp(config: Config): Promise<{ app: FastifyInstance; ctx: AppContext }> {
+  setGedcomAppVersion(config.appVersion);
   const app = Fastify({
     logger: { level: config.logLevel },
     trustProxy: config.trustProxy,

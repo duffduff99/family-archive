@@ -251,6 +251,19 @@ describe('roles', () => {
     await req('PATCH', `/api/users/${cousin.id}`, { cookie: adminCookie, body: { disabled: true } });
     expect((await req('GET', `/api/trees`, { cookie: viewerCookie })).statusCode).toBe(401);
   });
+  it('changing your own password signs out your other devices but not this one', async () => {
+    await req('POST', '/api/users', { cookie: adminCookie, body: { username: 'aunt', password: 'first long password', role: 'editor' } });
+    const phone = cookieFrom(await req('POST', '/api/auth/login', { body: { username: 'aunt', password: 'first long password' } }));
+    const laptop = cookieFrom(await req('POST', '/api/auth/login', { body: { username: 'aunt', password: 'first long password' } }));
+    const wrong = await req('POST', '/api/auth/password', { cookie: laptop, body: { current: 'not it at all', next: 'second long password' } });
+    expect(wrong.statusCode).toBe(403);
+    const ok = await req('POST', '/api/auth/password', { cookie: laptop, body: { current: 'first long password', next: 'second long password' } });
+    expect(ok.statusCode).toBe(200);
+    expect((await req('GET', '/api/auth/me', { cookie: laptop })).statusCode).toBe(200);
+    expect((await req('GET', '/api/auth/me', { cookie: phone })).statusCode).toBe(401);
+    expect((await req('POST', '/api/auth/login', { body: { username: 'aunt', password: 'first long password' } })).statusCode).toBe(401);
+    expect((await req('POST', '/api/auth/login', { body: { username: 'aunt', password: 'second long password' } })).statusCode).toBe(200);
+  });
   it('the last admin cannot be removed', async () => {
     const users = (await req('GET', '/api/users', { cookie: adminCookie })).json().users;
     const admin = users.find((u: { username: string }) => u.username === 'admin');

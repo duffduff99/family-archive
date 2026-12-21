@@ -1,0 +1,52 @@
+# Checks every push: types, tests, production build and the Docker image.
+# Runs on GitHub's servers; nothing is published.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install PDF renderer (for thumbnail tests)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t family-archive:ci .
+      - name: Start it and check that it answers
+        run: |
+          mkdir -p /tmp/library/Photos
+          docker run -d --name fa -p 8080:8080 --read-only --tmpfs /tmp \
+            -v /tmp/library:/library:ro family-archive:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/api/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/api/health
+          curl -fsS -o /dev/null http://127.0.0.1:8080/
+          docker exec fa sh -c 'command -v pdftoppm'
+          docker logs fa 2>&1 | grep -q "Setup code"
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs fa || true

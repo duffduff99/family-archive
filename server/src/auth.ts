@@ -149,12 +149,17 @@ export class UserService {
     return { id: row.id, username: row.username, displayName: row.display_name, role: row.role };
   }
 
-  async changeOwnPassword(id: number, current: string, next: string): Promise<void> {
+  /** Changes the password and signs the user out everywhere except the session in `keepToken`. */
+  async changeOwnPassword(id: number, current: string, next: string, keepToken?: string): Promise<void> {
     const row = this.db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
     if (!row || !(await verifyPassword(current, row.password_hash))) throw new AuthError('Your current password is not correct.', 403);
     const problem = passwordProblem(next);
     if (problem) throw new AuthError(problem);
-    this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hashPassword(next), id);
+    const hash = await hashPassword(next);
+    this.db.transaction(() => {
+      this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, id);
+      this.db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(id, keepToken ? sha256(keepToken) : '');
+    })();
   }
 }
 

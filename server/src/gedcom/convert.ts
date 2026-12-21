@@ -24,8 +24,14 @@ export function gedcomToday(d = new Date()): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
+let appVersionForHead = 'unknown';
+/** The app version written to HEAD.SOUR.VERS of every file this app saves. */
+export function setGedcomAppVersion(v: string): void {
+  appVersionForHead = v;
+}
+
 /** Rebuild HEAD for the target version, keeping SUBM, COPR, LANG, PLAC and NOTE. */
-export function stampHead(doc: GedcomDoc, version: '7' | '5.5.1', appVersion = '1.0'): void {
+export function stampHead(doc: GedcomDoc, version: '7' | '5.5.1', appVersion = appVersionForHead): void {
   const keep = doc.head.children.filter((c) => ['SUBM', 'COPR', 'LANG', 'PLAC', 'NOTE', 'SNOTE'].includes(c.tag));
   const gedc = version === '7' ? node('GEDC', undefined, [node('VERS', '7.0')]) : node('GEDC', undefined, [node('VERS', '5.5.1'), node('FORM', 'LINEAGE-LINKED')]);
   const children: GNode[] = [gedc];
