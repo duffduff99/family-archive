@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.dev-data/
+web/public/models/
+*.log
+.DS_Store
+coverage/
