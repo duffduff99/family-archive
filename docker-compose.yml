@@ -1,6 +1,17 @@
 # Example: docker compose up -d --build
 # Then open http://<this-machine>:8080 (or your reverse proxy's address) and follow
 # the first-run instructions in docs/INSTALL.md.
+#
+# Settings for this file come from environment variables, so you don't need to edit it.
+# Put them in a .env file next to this file, or in your stack manager's environment
+# settings (Dockhand, Portainer, ...):
+#
+#   LIBRARY_PATH=/mnt/family-share/Ancestors   required: host folder of the family share
+#   HOST_PORT=8080                             optional: port on the host (default 8080);
+#                                              "127.0.0.1:8080" = reachable only from this host
+#   DATA_PATH=/srv/family-archive              optional: host folder for app data instead of
+#                                              the named volume (chown it to 1000:1000 first)
+#   TRUST_PROXY=true                           optional: see docs/INSTALL.md
 services:
   family-archive:
     build: .
@@ -8,19 +19,19 @@ services:
     container_name: family-archive
     restart: unless-stopped
     ports:
-      # If the reverse proxy runs on this same machine, use "127.0.0.1:8080:8080" instead
-      # so the app is only reachable through the proxy.
-      - "8080:8080"
+      - "${HOST_PORT:-8080}:8080"
     environment:
+      TRUST_PROXY: "${TRUST_PROXY:-true}"
       # Optional: create the first admin without the setup code (remove after first start).
       # INITIAL_ADMIN_USERNAME: "admin"
       # INITIAL_ADMIN_PASSWORD: "a long passphrase"
     volumes:
       # App data (trees, history, users, cache). Back this up.
-      - family-archive-data:/data
+      - "${DATA_PATH:-family-archive-data}:/data"
       # The family file share: the folder whose subfolders are "Dad's Side", "Mom's Side", ...
-      # Mounted read-only; the app never changes your files.
-      - /mnt/family-share/Ancestors:/library:ro
+      # Mounted read-only; the app never changes your files. Deliberately required: without
+      # it Docker would silently mount an empty folder.
+      - "${LIBRARY_PATH:?Set LIBRARY_PATH to the host folder of the family file share}:/library:ro"
     # Hardening: the container cannot gain privileges or write outside /data and /tmp.
     read_only: true
     tmpfs:
