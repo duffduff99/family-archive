@@ -1,0 +1,12 @@
+node_modules
+dist
+.dev-data
+.git
+.github
+coverage
+*.log
+.DS_Store
+web/public/models
+web/public/pdfjs
+Dockerfile
+docker-compose*.yml

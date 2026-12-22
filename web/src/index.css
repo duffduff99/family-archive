@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Colors are CSS variables so light and dark mode share one set of class names:
+ * bg-canvas (page), bg-surface (cards), text-ink (main text), text-muted, border-line, accent.
+ */
+@theme {
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Source Serif 4 Variable", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, ui-serif, serif;
+
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-accent: var(--c-accent);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-gold: var(--c-gold);
+  --color-male: var(--c-male);
+  --color-female: var(--c-female);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-warn-ink: var(--c-warn-ink);
+}
+
+:root {
+  --c-canvas: #f6f4ef;
+  --c-surface: #ffffff;
+  --c-surface-2: #f1eee7;
+  --c-ink: #1d2320;
+  --c-muted: #5d655f;
+  --c-faint: #8d948e;
+  --c-line: #e4e0d6;
+  --c-line-strong: #cfc9bc;
+  --c-accent: #1f4d3f;
+  --c-accent-ink: #ffffff;
+  --c-accent-soft: #e3ede8;
+  --c-gold: #b48a3c;
+  --c-male: #5f84a8;
+  --c-female: #b06d84;
+  --c-danger: #b4372f;
+  --c-danger-soft: #f8e3e1;
+  --c-warn-soft: #fbf0d9;
+  --c-warn-ink: #7a5414;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-canvas: #121513;
+    --c-surface: #1a1e1b;
+    --c-surface-2: #222723;
+    --c-ink: #e9ece8;
+    --c-muted: #a3aba5;
+    --c-faint: #737b75;
+    --c-line: #2c322e;
+    --c-line-strong: #3d4540;
+    --c-accent: #7cc3a6;
+    --c-accent-ink: #0f1a15;
+    --c-accent-soft: #1f3129;
+    --c-gold: #d6b06a;
+    --c-male: #84a7c9;
+    --c-female: #d696ab;
+    --c-danger: #ef7b72;
+    --c-danger-soft: #3a1f1d;
+    --c-warn-soft: #3a2f17;
+    --c-warn-ink: #e9c77c;
+    color-scheme: dark;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-canvas text-ink font-sans antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--c-accent) 25%, transparent);
+}
+
+/* Focus ring used everywhere */
+.focus-ring {
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+}
+
+dialog::backdrop {
+  background: rgb(10 14 12 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-in {
+  animation: fade-in 160ms ease-out;
+}

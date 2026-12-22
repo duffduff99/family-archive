@@ -1,0 +1,34 @@
+# Example: docker compose up -d --build
+# Then open http://<this-machine>:8080 (or your reverse proxy's address) and follow
+# the first-run instructions in docs/INSTALL.md.
+services:
+  family-archive:
+    build: .
+    image: family-archive:latest
+    container_name: family-archive
+    restart: unless-stopped
+    ports:
+      # If the reverse proxy runs on this same machine, use "127.0.0.1:8080:8080" instead
+      # so the app is only reachable through the proxy.
+      - "8080:8080"
+    environment:
+      # Optional: create the first admin without the setup code (remove after first start).
+      # INITIAL_ADMIN_USERNAME: "admin"
+      # INITIAL_ADMIN_PASSWORD: "a long passphrase"
+    volumes:
+      # App data (trees, history, users, cache). Back this up.
+      - family-archive-data:/data
+      # The family file share: the folder whose subfolders are "Dad's Side", "Mom's Side", ...
+      # Mounted read-only; the app never changes your files.
+      - /mnt/family-share/Ancestors:/library:ro
+    # Hardening: the container cannot gain privileges or write outside /data and /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  family-archive-data:
