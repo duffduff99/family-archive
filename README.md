@@ -10,8 +10,8 @@ A private, self-hosted family tree that sits on top of your own file share.
   files in each folder are still unlinked.
 - **Viewer** for photos (zoom, face tags), PDFs and short videos, with previous/next
   through the folder you came from.
-- **Face tags**: draw a box around a face, or let the browser suggest boxes, then say
-  who it is. The tag becomes that person's profile picture without editing the photo.
+- **Face tags and facial recognition**: say who someone is in one photo, and the app looks
+  for them in all the others. You confirm every match. Runs entirely on your server.
 - **Several trees** (for example yours and a relative's), all visible to every user.
 - **Users** with admin, editor and viewer roles.
 - **Installs as an app** on phones and computers (PWA), and works on any screen size.

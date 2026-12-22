@@ -12,11 +12,13 @@ import type { Me, Role } from './api-types.js';
 import { AuthError, ROLE_RANK, SESSION_COOKIE, SessionService, UserService } from './auth.js';
 import type { Config } from './config.js';
 import { openDb, type DB } from './db.js';
+import { FaceService } from './faces/service.js';
 import { setGedcomAppVersion } from './gedcom/convert.js';
 import { EditError } from './gedcom/edit.js';
 import { Library } from './library.js';
 import { MediaService } from './media.js';
 import { registerAuthRoutes } from './routes/auth.js';
+import { registerFaceRoutes } from './routes/faces.js';
 import { registerFileRoutes } from './routes/files.js';
 import { registerTreeRoutes } from './routes/trees.js';
 import { TreeStore } from './trees.js';
@@ -35,6 +37,7 @@ export interface AppContext {
   trees: TreeStore;
   library: Library;
   media: MediaService;
+  faces: FaceService;
   /** Present while no user exists: needed to create the first admin. */
   setupToken: string | null;
 }
@@ -54,14 +57,19 @@ export async function buildApp(config: Config): Promise<{ app: FastifyInstance; 
   const trees = new TreeStore(config.dataDir, log);
   const library = new Library(config.libraryDir, trees, log);
   const media = new MediaService(join(config.dataDir, 'cache'), db, log);
-  trees.onChange = () => library.refreshLinks();
+  const faces = new FaceService(join(config.dataDir, 'faces.sqlite'), config.modelsDir, library, trees, log);
+  trees.onChange = () => {
+    library.refreshLinks();
+    faces.invalidate();
+  };
+  library.onScanned = () => faces.invalidate();
   trees.loadAll();
 
   if (users.count() === 0 && config.initialAdmin) {
     await users.create({ ...config.initialAdmin, role: 'admin' });
     log(`Created the first admin account "${config.initialAdmin.username}" from INITIAL_ADMIN_USERNAME.`);
   }
-  const ctx: AppContext = { config, db, users, sessions, trees, library, media, setupToken: null };
+  const ctx: AppContext = { config, db, users, sessions, trees, library, media, faces, setupToken: null };
   if (users.count() === 0) {
     ctx.setupToken = randomBytes(6).toString('hex');
     app.log.warn(
@@ -140,6 +148,7 @@ export async function buildApp(config: Config): Promise<{ app: FastifyInstance; 
   await registerAuthRoutes(app, ctx);
   await registerTreeRoutes(app, ctx);
   await registerFileRoutes(app, ctx);
+  await registerFaceRoutes(app, ctx);
 
   app.all('/api/*', async (_req, reply) => reply.code(404).send({ error: 'Not found.' }));
 
@@ -177,6 +186,7 @@ export async function buildApp(config: Config): Promise<{ app: FastifyInstance; 
   purge.unref();
   app.addHook('onClose', async () => {
     clearInterval(purge);
+    await faces.close();
     db.close();
   });
 
