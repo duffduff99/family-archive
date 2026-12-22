@@ -673,8 +673,48 @@ function NewTreeDialog({ open, onClose }: { open: boolean; onClose: () => void }
 // ---------------------------------------------------------------------------
 // Archive
 
+function FaceDataCard() {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const qc = useQueryClient();
+  const toast = useToast();
+  return (
+    <SectionCard title="Facial recognition data">
+      <p className="text-sm text-muted">
+        To recognize people, this server keeps a numeric “face print” of every face it finds. It is stored only here, is never sent anywhere, and is not part of tree downloads. Deleting it does not
+        remove any face tags; you can run facial recognition again to rebuild it.
+      </p>
+      <Button className="mt-4" onClick={() => setAsking(true)}>
+        Delete face data
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        title="Delete all face data?"
+        message="Face prints and your “No, not them” answers are deleted. Face tags and photo links stay."
+        confirmLabel="Delete face data"
+        danger
+        loading={busy}
+        onConfirm={async () => {
+          setBusy(true);
+          try {
+            await api.del('/api/faces');
+            await qc.invalidateQueries({ queryKey: ['faces'] });
+            toast.success('Face data deleted.');
+            setAsking(false);
+          } catch (e) {
+            toast.error(e);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    </SectionCard>
+  );
+}
+
 function ArchiveSettings() {
-  const { canEdit } = useApp();
+  const { canEdit, isAdmin } = useApp();
   const listing = useLibrary({ recursive: true, limit: 1 });
   const qc = useQueryClient();
   const toast = useToast();
@@ -734,6 +774,7 @@ function ArchiveSettings() {
           (GEDCOM <span className="font-mono">CROP</span>) on the person's link, so the original photo is never edited.
         </p>
       </SectionCard>
+      {isAdmin && <FaceDataCard />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Archive, ChevronsUpDown, Check, FolderSearch, GitFork, LogOut, Search, Settings, Users } from 'lucide-react';
+import { Archive, ChevronsUpDown, Check, FolderSearch, GitFork, LogOut, ScanFace, Search, Settings, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { useApp, useCurrentTree, useGoToTree } from '../lib/context';
 import { keys, useAllGraphs } from '../lib/queries';
 import { lifespanOf, searchPeople } from '../lib/search';
 import type { GraphPerson } from '../lib/types';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Avatar, Badge, Menu, MenuItem } from './ui';
 
 export function Layout() {
@@ -40,7 +41,9 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {!fullBleed && <MobileTopBar onSearch={() => setSearchOpen(true)} />}
         <main ref={main} className="min-h-0 flex-1 overflow-y-auto">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname + location.search}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
         {!fullBleed && <BottomNav onSearch={() => setSearchOpen(true)} />}
       </div>
@@ -60,10 +63,13 @@ function Logo({ compact }: { compact?: boolean }) {
 
 function useNavItems() {
   const tree = useCurrentTree();
+  const { canEdit } = useApp();
   return [
     { to: tree ? `/t/${tree.id}` : '/', label: 'Family tree', icon: GitFork, end: true, match: (p: string) => /^\/t\/[^/]+$/.test(p) },
     { to: tree ? `/t/${tree.id}/people` : '/', label: 'People', icon: Users, match: (p: string) => /^\/t\/[^/]+\/(people|person)/.test(p) },
     { to: '/archive', label: 'Archive', icon: Archive, match: (p: string) => p.startsWith('/archive') },
+    // On phones the bar at the bottom has no room for this one; the Archive page links to it instead.
+    ...(canEdit ? [{ to: '/faces', label: 'Faces', icon: ScanFace, desktopOnly: true, match: (p: string) => p.startsWith('/faces') }] : []),
     { to: '/settings', label: 'Settings', icon: Settings, match: (p: string) => p.startsWith('/settings') },
   ];
 }
@@ -218,7 +224,7 @@ function MobileTopBar({ onSearch }: { onSearch: () => void }) {
 }
 
 function BottomNav({ onSearch }: { onSearch: () => void }) {
-  const items = useNavItems();
+  const items = useNavItems().filter((it) => !('desktopOnly' in it));
   const location = useLocation();
   return (
     <nav className="safe-bottom flex flex-none border-t border-line bg-surface md:hidden">

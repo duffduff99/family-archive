@@ -13,7 +13,6 @@ export interface OverlayBox {
 export interface ImageViewerHandle {
   zoomBy: (factor: number) => void;
   fit: () => void;
-  image: () => HTMLImageElement | null;
 }
 
 interface View {
@@ -89,7 +88,6 @@ export const ImageViewer = forwardRef<
         if (el) zoomAt(f, el.clientWidth / 2, el.clientHeight / 2);
       },
       fit,
-      image: () => img.current,
     }),
     [zoomAt, fit],
   );

@@ -131,6 +131,7 @@ export function useInvalidateTree() {
     void qc.invalidateQueries({ queryKey: ['person', ...(treeId ? [treeId] : [])] });
     void qc.invalidateQueries({ queryKey: ['library'] });
     void qc.invalidateQueries({ queryKey: ['file'] });
+    void qc.invalidateQueries({ queryKey: ['faces', 'suggestions'] });
     void qc.invalidateQueries({ queryKey: keys.trees });
     if (treeId) void qc.invalidateQueries({ queryKey: keys.missing(treeId) });
   };

@@ -7,12 +7,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 /**
  * Copies runtime assets from node_modules into web/public so the app serves them itself
- * (no CDN): the face-detection model, and pdf.js's image decoders and standard fonts,
- * which scanned PDFs (JBIG2 / JPEG 2000) and PDFs without embedded fonts need.
+ * (no CDN): pdf.js's image decoders and standard fonts, which scanned PDFs (JBIG2 /
+ * JPEG 2000) and PDFs without embedded fonts need.
  */
 function vendorAssets(): Plugin {
   const copies: [string, string, (f: string) => boolean][] = [
-    ['node_modules/@vladmandic/human/models', 'web/public/models', (f) => f === 'blazeface.json' || f === 'blazeface.bin'],
     ['node_modules/pdfjs-dist/wasm', 'web/public/pdfjs/wasm', (f) => !f.startsWith('quickjs')],
     ['node_modules/pdfjs-dist/standard_fonts', 'web/public/pdfjs/standard_fonts', () => true],
   ];
@@ -66,7 +65,7 @@ export default defineConfig({
       workbox: {
         // Cache only the app itself. Family data and files are never stored by the service worker.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/human*.js', '**/pdf.worker*.js', '**/PdfViewer-*.js', 'models/**', 'pdfjs/**', '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
+        globIgnores: ['**/pdf.worker*.js', '**/PdfViewer-*.js', 'pdfjs/**', '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],

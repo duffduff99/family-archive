@@ -206,6 +206,52 @@ export interface LibraryFileDetail extends LibraryFile {
   /** Media records that point at a file that is missing from the share. */
 }
 
+export interface FaceStatus {
+  available: boolean;
+  running: { done: number; total: number } | null;
+  /** Photos on the share, and how many of them are new or changed since faces were last looked for. */
+  photos: number;
+  waiting: number;
+  faces: number;
+  unreadable: number;
+  error: string | null;
+}
+
+/** "This face looks like ..." */
+export interface FaceSuggestion {
+  faceId: number;
+  path: string;
+  crop: Crop;
+  score: number;
+  strong: boolean;
+  /** The person is already linked to the photo, but their face is not tagged. */
+  linked: boolean;
+  treeId: string;
+  treeName: string;
+  personId: string;
+  personName: string;
+  personPhoto?: PhotoRef;
+}
+
+/** "Which of these faces is ...?" */
+export interface FaceNameHint {
+  path: string;
+  reason: 'linked' | 'filename';
+  treeId: string;
+  treeName: string;
+  personId: string;
+  personName: string;
+  personPhoto?: PhotoRef;
+  faces: { faceId: number; crop: Crop }[];
+}
+
+export interface FaceInFile {
+  faceId: number;
+  crop: Crop;
+  tagged: boolean;
+  guesses: FaceSuggestion[];
+}
+
 export interface MissingFile {
   treeId: string;
   treeName: string;

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Check, CheckSquare, ChevronRight, FileText, Film, Folder, FolderTree, Home, LayoutGrid, List, Music, RefreshCw, Search, X } from 'lucide-react';
+import { Check, CheckSquare, ChevronRight, FileText, Film, Folder, FolderTree, Home, LayoutGrid, List, Music, RefreshCw, ScanFace, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -34,9 +34,16 @@ export function ArchivePage() {
   const toast = useToast();
   const [rescanning, setRescanning] = useState(false);
 
-  useEffect(() => setSearch(q), [q]);
-  useEffect(() => setLimit(PAGE), [dir, filter, kind, q, recursive]);
-  useEffect(() => localStorage.setItem('fa:archiveView', layout), [layout]);
+  // Effects use braces so they never return a value: React would try to call it as a cleanup function.
+  useEffect(() => {
+    setSearch(q);
+  }, [q]);
+  useEffect(() => {
+    setLimit(PAGE);
+  }, [dir, filter, kind, q, recursive]);
+  useEffect(() => {
+    localStorage.setItem('fa:archiveView', layout);
+  }, [layout]);
   useEffect(() => {
     const t = setTimeout(() => {
       if (search !== q) update({ q: search || null });
@@ -86,6 +93,11 @@ export function ArchivePage() {
         <div>
           <h1 className="font-serif text-3xl font-semibold tracking-tight">Archive</h1>
           <p className="mt-1 text-sm text-muted">Photos, letters and documents on the family file share.</p>
+          {canEdit && (
+            <Link to="/faces" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline md:hidden">
+              <ScanFace className="size-4" /> Facial recognition
+            </Link>
+          )}
         </div>
         {totals && totals.files > 0 && (
           <div className="w-full max-w-xs">
