@@ -10,3 +10,4 @@ web/public/models
 web/public/pdfjs
 Dockerfile
 docker-compose*.yml
+.env

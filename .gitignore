@@ -6,3 +6,4 @@ web/public/models/
 .DS_Store
 coverage/
 web/public/pdfjs
+.env

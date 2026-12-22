@@ -10,13 +10,26 @@ git clone https://github.com/<you>/family-archive.git
 cd family-archive
 ```
 
-Edit `docker-compose.yml` and change the share path on the left of `:/library:ro` to
-the folder on the host that contains your top-level family folders (the one with
-"Dad's Side", "Mom's Side" and so on in it):
+The compose file reads its settings from environment variables, so you don't need to
+edit it. Create a `.env` file next to `docker-compose.yml` (or enter the same variables
+in your stack manager, such as Dockhand or Portainer):
 
-```yaml
-      - /mnt/family-share/Ancestors:/library:ro
+```bash
+# Required: the folder on the host that contains your top-level family folders
+# (the one with "Dad's Side", "Mom's Side" and so on in it).
+LIBRARY_PATH=/mnt/family-share/Ancestors
+
+# Optional: the port on the host (default 8080). "127.0.0.1:8080" makes the app
+# reachable only from this machine, e.g. by a reverse proxy running here.
+HOST_PORT=8080
+
+# Optional: a host folder for app data instead of a Docker named volume.
+# Run `sudo chown -R 1000:1000 <folder>` once first.
+# DATA_PATH=/srv/family-archive
 ```
+
+If `LIBRARY_PATH` is missing, `docker compose` stops with an error instead of quietly
+mounting an empty folder.
 
 Everything the app records about a file is a path **relative to this folder**, such as
 `Dad's Side/Hartley/Portraits/wedding-1951.jpg`. Mount the same folder every time,
@@ -33,7 +46,7 @@ The container runs as user id **1000** (the `node` user), not as root.
   file makes it read-only inside the container regardless.
 - **The data volume** (`/data`) must be writable by uid 1000. The named volume in the
   example compose file is set up correctly automatically. If you use a host folder
-  instead (`- /srv/family-archive:/data`), run `sudo chown -R 1000:1000 /srv/family-archive`
+  instead (`DATA_PATH=/srv/family-archive`), run `sudo chown -R 1000:1000 /srv/family-archive`
   once. Alternatively add `user: "<uid>:<gid>"` to the service to run as another user
   that owns both.
 
@@ -96,9 +109,10 @@ server {
 
 Traefik and Nginx Proxy Manager work the same way: forward to port 8080.
 
-If the proxy runs on the same machine, change the compose port to
-`"127.0.0.1:8080:8080"` so the app can only be reached through the proxy. If the proxy
-is on another machine, set `TRUST_PROXY` to that machine's IP address (see below) so
+If the proxy runs on the same machine, set `HOST_PORT=127.0.0.1:8080` so the app can
+only be reached through the proxy. If the proxy
+is on another machine, set `TRUST_PROXY` to that machine's IP address (see below; the compose file passes
+`TRUST_PROXY` through from your `.env`) so
 nobody else on the network can pretend to be the proxy.
 
 For an internal-only address with no public certificate, you can use your own
