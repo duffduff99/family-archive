@@ -6,7 +6,6 @@ dist
 coverage
 *.log
 .DS_Store
-web/public/models
 web/public/pdfjs
 Dockerfile
 docker-compose*.yml

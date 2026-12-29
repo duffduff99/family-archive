@@ -31,6 +31,8 @@ export class Library {
   scannedAt: Date | null = null;
   private scanning: Promise<void> | null = null;
   lastError: string | null = null;
+  /** Called after the share has been scanned. */
+  onScanned: () => void = () => {};
 
   constructor(readonly root: string, private trees: TreeStore, private log: (msg: string) => void = () => {}) {}
 
@@ -105,11 +107,16 @@ export class Library {
     this.dirs = dirs;
     this.scannedAt = new Date();
     this.lastError = null;
+    this.onScanned();
     this.log(`Scanned archive: ${files.size} files in ${dirs.size} folders (${Date.now() - started} ms)`);
   }
 
   has(path: string): boolean {
     return this.files.has(normalizeRelPath(path));
+  }
+
+  *images(): Iterable<Entry> {
+    for (const e of this.files.values()) if (e.kind === 'image') yield e;
   }
 
   entry(path: string): Entry | undefined {

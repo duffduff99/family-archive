@@ -8,6 +8,8 @@ export interface Config {
   dataDir: string;
   libraryDir: string;
   webDir: string;
+  /** Face detection and recognition models (part of the app). */
+  modelsDir: string;
   /** Trust X-Forwarded-* headers from a reverse proxy. */
   trustProxy: boolean | string;
   /** 'auto' = Secure cookies when the request arrived over HTTPS (as reported by the proxy). */
@@ -35,6 +37,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dataDir: resolve(env.DATA_DIR ?? '/data'),
     libraryDir: resolve(env.LIBRARY_DIR ?? '/library'),
     webDir: resolve(env.WEB_DIR ?? resolve(import.meta.dirname, '../web')),
+    modelsDir: resolve(env.MODELS_DIR ?? resolve(import.meta.dirname, '../../models')),
     trustProxy: ['true', 'false', '1', '0', 'yes', 'no'].includes(trust.toLowerCase()) ? bool(trust, true) : trust,
     secureCookies: secure === 'auto' ? 'auto' : bool(secure, false),
     sessionDays: Number(env.SESSION_DAYS ?? 30),

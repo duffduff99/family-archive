@@ -1,6 +1,6 @@
 {
   "name": "family-archive",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Self-hosted family tree and archive browser. GEDCOM files are the source of truth.",
   "license": "MIT",
@@ -30,6 +30,7 @@
     "better-sqlite3": "^13.2.0",
     "fastify": "^5.12.10",
     "fflate": "^0.8.4",
+    "onnxruntime-node": "^1.31.1",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
@@ -43,7 +44,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "@vladmandic/human": "^3.3.6",
     "clsx": "^2.1.1",
     "lucide-react": "^1.94.0",
     "pdfjs-dist": "^6.5.438",

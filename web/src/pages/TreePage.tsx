@@ -35,7 +35,9 @@ export function TreePage() {
   const [adding, setAdding] = useState(false);
   const { canEdit } = useApp();
 
-  useEffect(() => localStorage.setItem(OPTIONS_KEY, JSON.stringify(options)), [options]);
+  useEffect(() => {
+    localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
+  }, [options]);
 
   const { people, families } = useMemo(() => {
     const people = new Map<string, GraphPerson>();

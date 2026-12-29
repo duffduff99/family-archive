@@ -29,6 +29,7 @@ import { useApp } from '../lib/context';
 import { fileName, thumbUrl, viewerHref } from '../lib/files';
 import { useGraph, usePerson, useTreeMutations } from '../lib/queries';
 import type { EventView, MediaLinkView, PersonDetail, PersonRef } from '../lib/types';
+import { PersonFaceMatches } from './FacesPage';
 
 export function PersonPage() {
   const { treeId, pid } = useParams() as { treeId: string; pid: string };
@@ -43,8 +44,6 @@ export function PersonPage() {
   const [relDialog, setRelDialog] = useState<{ type: RelationType } | null>(null);
   const [picking, setPicking] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => window.scrollTo?.(0, 0), [pid]);
 
   if (person.isLoading) return <Spinner className="h-full" />;
   if (person.error || !person.data) return <EmptyState title="Person not found">{(person.error as Error)?.message}</EmptyState>;
@@ -143,6 +142,10 @@ export function PersonPage() {
           <NoteCard key={p.id} treeId={treeId} person={p} canEdit={canEdit} />
 
           <MediaCard treeId={treeId} person={p} canEdit={canEdit} onLink={() => setPicking(true)} />
+
+          {canEdit && (
+            <PersonFaceMatches key={`faces-${p.id}`} treeId={treeId} personId={p.id} givenName={p.name.given || p.name.full} hasPhotos={p.media.some((x) => x.file.kind === 'local' && x.file.fileKind === 'image')} />
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -285,7 +288,9 @@ function NoteCard({ treeId, person, canEdit }: { treeId: string; person: PersonD
   const [text, setText] = useState(person.note);
   const m = useTreeMutations(treeId);
   const toast = useToast();
-  useEffect(() => setText(person.note), [person.note]);
+  useEffect(() => {
+    setText(person.note);
+  }, [person.note]);
   const dirty = text.trimEnd() !== person.note.trimEnd();
   return (
     <SectionCard

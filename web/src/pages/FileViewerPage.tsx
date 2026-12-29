@@ -26,9 +26,10 @@ import { useToast } from '../components/toast';
 import { Avatar, Badge, Button, ConfirmDialog, Dialog, Menu, MenuItem, Select, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { useApp, useCurrentTree } from '../lib/context';
+import { findFaces, useFaceActions } from '../lib/faces';
 import { fileName, folderOf, formatSize, KIND_LABEL, previewUrl, rawUrl, thumbUrl, viewerHref } from '../lib/files';
 import { useGraph, useInvalidateTree, useLibraryFile, type LibraryParams } from '../lib/queries';
-import type { Crop, FileLink, LibraryFileDetail } from '../lib/types';
+import type { Crop, FaceInFile, FaceSuggestion, FileLink, LibraryFileDetail } from '../lib/types';
 import { ImageViewer, type ImageViewerHandle, type OverlayBox } from '../viewer/ImageViewer';
 
 const PdfViewer = lazy(() => import('../viewer/PdfViewer').then((m) => ({ default: m.PdfViewer })));
@@ -71,16 +72,19 @@ export function FileViewerPage() {
   /** When set, the next box drawn is saved as this person's face tag. */
   const [tagTarget, setTagTarget] = useState<FileLink | null>(null);
   /** A box waiting for "who is this?". */
-  const [pendingCrop, setPendingCrop] = useState<Crop | null>(null);
-  const [suggestions, setSuggestions] = useState<Crop[]>([]);
+  const [pending, setPending] = useState<{ crop: Crop; face?: FaceInFile } | null>(null);
+  const [suggestions, setSuggestions] = useState<FaceInFile[]>([]);
   const [detecting, setDetecting] = useState(false);
   const [unlinking, setUnlinking] = useState<FileLink | null>(null);
   const viewer = useRef<ImageViewerHandle>(null);
+  const { reject } = useFaceActions();
+  const currentPath = useRef(path);
+  currentPath.current = path;
 
   useEffect(() => {
     setDrawing(false);
     setTagTarget(null);
-    setPendingCrop(null);
+    setPending(null);
     setSuggestions([]);
   }, [path]);
 
@@ -142,25 +146,23 @@ export function FileViewerPage() {
       setDrawing(false);
       void saveCrop(t, crop);
     } else {
-      setPendingCrop(crop);
+      setPending({ crop });
     }
   };
 
   const detect = async () => {
-    const img = viewer.current?.image();
-    if (!img || !file?.width || !file.height) return;
     setDetecting(true);
     try {
-      const { detectFaces } = await import('../viewer/faces');
-      const found = await detectFaces(img, file.width, file.height);
-      const tagged = file.links.filter((l) => l.crop).map((l) => l.crop!);
-      const fresh = found.filter((f) => !tagged.some((t) => overlap(t, f) > 0.35));
+      const found = await findFaces(path);
+      if (currentPath.current !== path) return; // moved on to another photo meanwhile
+      const tagged = file?.links.filter((l) => l.crop).map((l) => l.crop!) ?? [];
+      const fresh = found.filter((f) => !f.tagged && !tagged.some((t) => overlap(t, f.crop) > 0.6));
       setSuggestions(fresh);
       setShowBoxes(true);
       if (!found.length) toast.success('No faces were found. You can still draw a box by hand.');
       else if (!fresh.length) toast.success('Every face found is already tagged.');
     } catch (e) {
-      toast.error(new Error(`Face detection could not run in this browser. ${(e as Error).message ?? ''}`.trim()));
+      toast.error(e);
     } finally {
       setDetecting(false);
     }
@@ -178,11 +180,11 @@ export function FileViewerPage() {
         onClick: () => navigate(`/t/${l.treeId}/person/${l.personId}`),
       }));
     if (canEdit) {
-      suggestions.forEach((c, i) => out.push({ id: `s${i}`, crop: c, tone: 'suggestion', label: 'Who is this?', onClick: () => setPendingCrop(c) }));
+      suggestions.forEach((f) => out.push({ id: `s${f.faceId}`, crop: f.crop, tone: 'suggestion', label: f.guesses[0] ? `${f.guesses[0].personName}?` : 'Who is this?', onClick: () => setPending({ crop: f.crop, face: f }) }));
     }
-    if (pendingCrop) out.push({ id: 'pending', crop: pendingCrop, tone: 'active' });
+    if (pending) out.push({ id: 'pending', crop: pending.crop, tone: 'active' });
     return out;
-  }, [file, suggestions, pendingCrop, tagTarget, canEdit, navigate]);
+  }, [file, suggestions, pending, tagTarget, canEdit, navigate]);
 
   if (!path) return <Navigate404 />;
   if (query.isError && !file) {
@@ -323,7 +325,7 @@ export function FileViewerPage() {
                 <button type="button" onClick={() => setDrawing(true)} className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium hover:bg-white/15">
                   <SquareDashedMousePointer className="size-4" /> Tag a face
                 </button>
-                <button type="button" onClick={detect} disabled={detecting || !file?.width} className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium hover:bg-white/15 disabled:opacity-60">
+                <button type="button" onClick={detect} disabled={detecting} className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium hover:bg-white/15 disabled:opacity-60">
                   {detecting ? <div className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <ScanFace className="size-4" />}
                   {detecting ? 'Looking for faces…' : 'Find faces'}
                 </button>
@@ -358,19 +360,26 @@ export function FileViewerPage() {
       )}
 
       <WhoIsThisDialog
-        open={!!pendingCrop}
+        open={!!pending}
         file={file}
-        crop={pendingCrop}
-        onClose={() => setPendingCrop(null)}
+        crop={pending?.crop ?? null}
+        guesses={pending?.face?.guesses ?? []}
+        onNotThem={(g) => {
+          reject.mutate([g]);
+          const without = (f: FaceInFile) => ({ ...f, guesses: f.guesses.filter((x) => x !== g) });
+          setSuggestions((all) => all.map((f) => (f.faceId === g.faceId ? without(f) : f)));
+          setPending((p) => p && { ...p, face: p.face && without(p.face) });
+        }}
+        onClose={() => setPending(null)}
         onPick={async (treeId, pid, name) => {
-          const crop = pendingCrop!;
+          const { crop, face } = pending!;
           const existing = file?.links.find((l) => l.treeId === treeId && l.personId === pid);
           const ok = existing
             ? await saveCrop(existing, crop)
             : await run(treeId, () => api.post(`/api/trees/${treeId}/people/${pid}/media`, { paths: [path], crop }), `Tagged ${name}.`);
           if (ok) {
-            setSuggestions((s) => s.filter((c) => c !== crop));
-            setPendingCrop(null);
+            setSuggestions((s) => s.filter((f) => f.faceId !== face?.faceId));
+            setPending(null);
           }
         }}
       />
@@ -589,12 +598,16 @@ function WhoIsThisDialog({
   open,
   file,
   crop,
+  guesses,
+  onNotThem,
   onClose,
   onPick,
 }: {
   open: boolean;
   file: LibraryFileDetail | undefined;
   crop: Crop | null;
+  guesses: FaceSuggestion[];
+  onNotThem: (g: FaceSuggestion) => void;
   onClose: () => void;
   onPick: (treeId: string, pid: string, name: string) => void;
 }) {
@@ -610,6 +623,21 @@ function WhoIsThisDialog({
           <img src={thumbUrl(file.path, 256, crop)} alt="Selected face" className="size-28 rounded-2xl object-cover shadow-md" />
         </div>
       )}
+      {guesses.map((g) => (
+        <div key={g.treeId + g.personId} className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft p-3">
+          <Avatar name={g.personName} photo={g.personPhoto} size={44} />
+          <div className="min-w-0 flex-1">
+            <div className="text-xs text-muted">{g.strong ? 'Strong match' : 'Possible match'}</div>
+            <div className="truncate font-medium">{g.personName}</div>
+          </div>
+          <Button size="sm" variant="primary" onClick={() => onPick(g.treeId, g.personId, g.personName)}>
+            Yes
+          </Button>
+          <Button size="sm" onClick={() => onNotThem(g)}>
+            No
+          </Button>
+        </div>
+      ))}
       <TreeSelect value={treeId} onChange={setTreeId} />
       {untagged.length > 0 && (
         <div className="mb-3">

@@ -6,7 +6,7 @@ what to do regularly, and what to do when something goes wrong.
 ## The honest summary
 
 - **Size:** about 10,000 lines of TypeScript (4,000 server, 6,000 web app) plus tests,
-  with 10 runtime libraries. Small enough to understand and to hand to an AI assistant
+  with 11 runtime libraries. Small enough to understand and to hand to an AI assistant
   or a developer with the code.
 - **Effort while it runs on your home network:** roughly an hour or two, a few times a
   year: rebuild for security updates, glance at the CI result, check a backup.
@@ -24,7 +24,8 @@ what to do regularly, and what to do when something goes wrong.
 ## Backups
 
 **What to back up:** the `/data` volume. Everything in it except `cache/` matters, and
-`trees/` matters most. The share is backed up however you already back it up.
+`trees/` matters most. `faces.sqlite` can be left out: running facial
+recognition again rebuilds it, except for your "no, not them" answers. The share is backed up however you already back it up.
 
 Find where Docker keeps the named volume:
 
@@ -102,7 +103,7 @@ time.
 **Node.js versions.** The Docker image uses Node.js 26, supported until 30 April 2029.
 Around October 2028, change `ARG NODE_VERSION=26` in the `Dockerfile` (and
 `node-version` in the CI file) to the next even-numbered version, then rebuild and test.
-The libraries that contain compiled code (`sharp` for images, `better-sqlite3` for
+The libraries that contain compiled code (`sharp` for images, `onnxruntime-node` for facial recognition, `better-sqlite3` for
 accounts) are the ones most likely to need updating at the same time.
 
 **Install scripts are disabled** (`.npmrc`, and `--ignore-scripts` in the Dockerfile):
@@ -176,15 +177,36 @@ What it doesn't do: two-factor sign-in, email password reset, an audit log of wh
 changed what (the version history shows *what* changed, not *who*), or per-tree
 permissions (every user sees every tree).
 
-## Face detection
+## Facial recognition
 
-"Find faces" runs entirely in the browser, using the BlazeFace model bundled with the
-app (no image ever leaves your network). It suggests boxes; you always choose the person.
-It works best on clear, front-facing faces. It often misses faces that are small in a
-big group photo, turned to the side, blurred, or faded in old prints. Drawing a box by
-hand always works. Automatic *recognition* (suggesting who someone is) is not built
-in. It would mean storing a biometric "face print" of each relative, so treat it as
-a separate decision if you want it later.
+*Faces → Run facial recognition* looks at every photo (JPG, PNG and other image types, not
+PDFs) that is new or changed since the last run. It runs on this server only; no photo or
+face data is sent anywhere.
+
+**How it decides.** It learns what someone looks like from their face tags, and from photos
+with a single face that are linked to a single person. It then compares every other face with
+those. Several tagged photos of a person at different ages help a lot. It only ever
+*suggests*: nothing is written to a tree until someone says yes.
+
+**What it gets wrong.** Brothers, sisters, parents and children can look alike to it, and a
+child is often not matched to the same person as an adult. Faded, blurry, tiny or side-on
+faces are often missed; drawing a box by hand always works. "Strong match" means a similarity
+of 0.55 or more and "possible match" 0.40 or more. The limits are at the top of
+`server/src/faces/matching.ts` if you find it too eager or too shy.
+
+**What it stores.** `faces.sqlite` in the data volume holds where faces are, a "face print"
+(128 numbers) for each, and your "no, not them" answers. Face prints are biometric data about
+your relatives, so treat backups accordingly. *Settings → Archive → Delete face data* erases
+it all; confirmed tags stay in the trees.
+
+**What it needs.** Roughly 0.1-0.5 seconds per photo on a typical PC, and a few hundred MB of
+memory while it works (released a few minutes later). Scanning runs on its own thread with at
+most half of the processor cores, so the site stays usable.
+
+**The models** are two files in `models/`, part of this repository so that builds never depend
+on a download: YuNet (finds faces, MIT) and SFace (face prints, Apache 2.0), both from
+[OpenCV's model collection](https://github.com/opencv/opencv_zoo). If you replace one, change
+`ENGINE_VERSION` in `server/src/faces/engine.ts` so that every photo is looked at again.
 
 ## Working on the code
 
@@ -206,12 +228,13 @@ code; then import `sample/sample-ancestry-export.ged`.
 | `server/src/trees.ts` | Saving trees safely, history, import |
 | `server/src/library.ts` | Scanning the share, file listing, "who is linked" |
 | `server/src/media.ts` | Thumbnails and previews (sharp, pdftoppm) |
+| `server/src/faces/` | Facial recognition: engine, worker thread, matching, storage |
 | `server/src/export.ts` | The archive copy zip and its HTML pages |
 | `server/src/routes/` | The HTTP API |
 | `server/test/` | Tests, including the full API against fictional sample data |
 | `web/src/pages/` | One file per screen |
 | `web/src/tree/` | Family tree layout and chart |
-| `web/src/viewer/` | Photo viewer, PDF viewer, face detection |
+| `web/src/viewer/` | Photo viewer, PDF viewer |
 | `scripts/` | Dev runner, sample data and icon generators |
 
 All sample people, places and files are invented. Keep real family data out of the

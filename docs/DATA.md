@@ -19,6 +19,7 @@ everything.
 │           └── ...
 ├── trash/                        ← deleted trees are moved here, not erased
 ├── app.sqlite                    ← user accounts and sign-ins only
+├── faces.sqlite                  ← facial recognition; can be deleted and rebuilt
 └── cache/                        ← thumbnails; safe to delete at any time
 ```
 
@@ -32,6 +33,9 @@ everything.
 - **`app.sqlite`** holds users, password hashes (scrypt), sign-in sessions and cached
   image sizes. It contains no family data. If you lose it, you lose only the accounts:
   the app prints a new setup code and the trees are untouched.
+- **`faces.sqlite`** holds what facial recognition worked out (see
+  [MAINTENANCE.md](MAINTENANCE.md#facial-recognition)). Who is in a photo is never
+  recorded only there: confirmed faces are saved in `tree.ged`.
 - **Editing `tree.ged` by hand** while the app runs is detected: the app refuses to
   save over a file that changed underneath it, and loads the new version when restarted.
 

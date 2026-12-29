@@ -7,6 +7,7 @@ import { api, setUnauthorizedHandler } from './lib/api';
 import { AppProvider, useApp, useCurrentTree } from './lib/context';
 import { keys, useMe } from './lib/queries';
 import { ArchivePage } from './pages/ArchivePage';
+import { FacesPage } from './pages/FacesPage';
 import { FileViewerPage } from './pages/FileViewerPage';
 import { LoginPage, SetupPage } from './pages/LoginPage';
 import { PeoplePage } from './pages/PeoplePage';
@@ -59,6 +60,7 @@ export function App() {
           <Route path="/t/:treeId/person/:pid" element={<PersonPage />} />
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/archive/file" element={<FileViewerPage />} />
+          <Route path="/faces" element={<FacesPage />} />
           <Route path="/settings/*" element={<SettingsPage />} />
           <Route path="/login" element={<Navigate to="/" replace />} />
           <Route path="/setup" element={<Navigate to="/" replace />} />

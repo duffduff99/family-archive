@@ -37,6 +37,7 @@ jobs:
       - name: Start it and check that it answers
         run: |
           mkdir -p /tmp/library/Photos
+          cp server/test/fixtures/portrait.jpg /tmp/library/Photos/
           docker run -d --name fa -p 8080:8080 --read-only --tmpfs /tmp \
             -v /tmp/library:/library:ro family-archive:ci
           for i in $(seq 1 30); do
@@ -47,6 +48,19 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:8080/
           docker exec fa sh -c 'command -v pdftoppm'
           docker logs fa 2>&1 | grep -q "Setup code"
+      - name: Check that facial recognition works in the image
+        run: |
+          code=$(docker logs fa 2>&1 | grep -oE 'Setup code: [0-9a-f]+' | head -1 | cut -d' ' -f3)
+          call() { curl -fsS -b /tmp/jar -c /tmp/jar -H 'X-Requested-With: family-archive' "$@"; }
+          call http://127.0.0.1:8080/api/setup --json "{\"code\":\"$code\",\"username\":\"ci\",\"password\":\"correct horse battery\"}"
+          call -X POST http://127.0.0.1:8080/api/faces/run
+          for i in $(seq 1 30); do
+            status=$(call http://127.0.0.1:8080/api/faces/status)
+            echo "$status"
+            if echo "$status" | grep -q '"running":null'; then break; fi
+            sleep 1
+          done
+          echo "$status" | grep -q '"faces":1,"unreadable":0,"error":null'
       - name: Show logs on failure
         if: failure()
         run: docker logs fa || true
